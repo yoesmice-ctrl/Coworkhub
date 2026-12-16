@@ -2,15 +2,15 @@
 
 API REST y frontend web para la **gestión de una red de coworking**: sedes, salas, miembros con planes de membresía, disponibilidad y reservas con cálculo de costos, cancelaciones y control de acceso por rol.
 
-> **Estado del proyecto:** en desarrollo, por bloques.
+> **Estado del proyecto:** en desarrollo, por bloques. La API (bloques 1 a 4) está completa y funcionando; falta el Bloque 5.
 
 | Bloque | Contenido | Estado |
 |---|---|---|
 | 1 | `pom.xml`, configuración, `Clock`, enums, entidades JPA e `import.sql` | Listo |
-| 2 | Repositorios (con bloqueo pesimista), DTOs `record`, excepciones y `@RestControllerAdvice` | Pendiente |
-| 3 | Spring Security + JWT y Swagger/OpenAPI | Pendiente |
-| 4 | Servicios (reglas de negocio RN-01 a RN-13) y controladores REST | Pendiente |
-| 5 | Frontend, colección Postman (14 escenarios) y README final | Pendiente |
+| 2 | Repositorios (con bloqueo pesimista), DTOs `record`, excepciones y `@RestControllerAdvice` | Listo |
+| 3 | Spring Security + JWT y Swagger/OpenAPI | Listo |
+| 4 | Servicios (reglas de negocio RN-01 a RN-13) y controladores REST | Listo |
+| 5 | Frontend, colección de pruebas (Insomnia, 14 escenarios) y README final | En curso |
 
 ## Tecnologías
 
@@ -21,6 +21,7 @@ API REST y frontend web para la **gestión de una red de coworking**: sedes, sal
 | Seguridad | Spring Security + JWT (expiración de 60 minutos) |
 | Base de datos | MySQL 8.4 |
 | Documentación | springdoc-openapi (Swagger UI) |
+| Pruebas de API | Insomnia (colección `coworkhub-insomnia.json`) |
 | Utilidades | Lombok |
 | Frontend | HTML, CSS y JavaScript (vanilla) |
 | Build | Maven |
@@ -53,7 +54,7 @@ Decisiones de diseño:
 
 ### 1. Crear la base de datos
 
-Ejecuta una sola vez, como administrador de MySQL, el script `docs/mysql-setup.sql`. Crea la base `coworkhub` y el usuario `coworkhub` (contraseña `coworkhub`).
+Ejecuta una sola vez, como administrador de MySQL, el script `docs/mysql-setup.sql`. Crea la base `coworkhub` y el usuario `coworkhub`.
 
 ### 2. Ejecutar la aplicación
 
@@ -61,7 +62,7 @@ Ejecuta una sola vez, como administrador de MySQL, el script `docs/mysql-setup.s
 mvn spring-boot:run
 ```
 
-O desde el IDE, ejecutando la clase `CoWorkHubApplication`.
+O desde el IDE, ejecutando la clase `CoWorkHubApplication`. La API queda en `http://localhost:8081`.
 
 > **Importante:** el proyecto usa `spring.jpa.hibernate.ddl-auto=create`. En **cada arranque** se recrea el esquema y se vuelven a cargar los datos de `import.sql`. Cualquier dato creado durante una sesión se pierde al reiniciar.
 
@@ -69,17 +70,19 @@ O desde el IDE, ejecutando la clase `CoWorkHubApplication`.
 
 | Variable | Descripción |
 |---|---|
+| `SERVER_PORT` | Puerto de la API. Por defecto `8081` |
+| `DB_PASSWORD` | Contraseña del usuario de MySQL |
 | `JWT_SECRET` | Secreto para firmar los tokens (mínimo 32 caracteres). Si no se define, se usa un valor de desarrollo, que **no debe usarse en producción** |
 
 ### URLs
 
-Base: `http://localhost:8080`
+Base: `http://localhost:8081`
 
-| Recurso | URL | Disponible desde |
-|---|---|---|
-| Swagger UI | `/doc/swagger-ui.html` | Bloque 3 |
-| Definición OpenAPI | `/v3/api-docs` | Bloque 3 |
-| Estado de la aplicación | `/actuator/health` | Bloque 3 |
+| Recurso | URL |
+|---|---|
+| Swagger UI | `/doc/swagger-ui.html` |
+| Definición OpenAPI | `/v3/api-docs` |
+| Estado de la aplicación | `/actuator/health` |
 
 ## Datos de prueba
 
@@ -159,8 +162,6 @@ Las reglas de negocio nunca responden `500`.
 
 ## Endpoints
 
-> Se irán habilitando entre los bloques 3 y 4.
-
 ### Autenticación y plataforma
 
 | Método | Ruta | Acceso |
@@ -210,9 +211,19 @@ Rutas: `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicion
 | `POST` | `/{id}/cancelar` | `ADMIN`, `RECEPTIONIST`; `MEMBER` solo la suya |
 | `POST` | `/{id}/completar` | `ADMIN`, `RECEPTIONIST` |
 
+## Pruebas de la API (Insomnia)
+
+La colección `coworkhub-insomnia.json` está en la raíz del repositorio. Para usarla:
+
+1. Abre Insomnia y ve a **Import** para cargar el archivo.
+2. En el entorno base, `base_url` es `http://localhost:8081`.
+3. Ejecuta el login del usuario con el que quieras probar; el token JWT se reutiliza en las demás peticiones.
+
+La colección se organiza en las carpetas **Auth**, **Miembros**, **Catalogo** y **Reservas**. El archivo también se puede importar en Postman.
+
 ## Escenarios de aceptación
 
-Se cubrirán con la colección de Postman (Bloque 5).
+Se cubren con la colección de Insomnia (Bloque 5).
 
 | # | Escenario | Resultado |
 |---|---|---|
@@ -235,18 +246,19 @@ Se cubrirán con la colección de Postman (Bloque 5).
 
 ```
 coworkhub
+├── coworkhub-insomnia.json   Colección de pruebas de la API
 ├── docs/                     Script de creación de la base de datos
 ├── pom.xml
 └── src/main
     ├── java/com/coworkhub
     │   ├── CoWorkHubApplication.java
-    │   ├── config/           Configuración (Clock; luego seguridad y OpenAPI)
+    │   ├── config/           Clock, seguridad (JWT) y OpenAPI
     │   ├── persistence/
     │   │   ├── entity/       Entidades JPA
     │   │   ├── enums/        Enumeraciones
-    │   │   └── repository/   Repositorios (Bloque 2)
-    │   ├── business/         Servicios y excepciones (Bloques 2 y 4)
-    │   └── presentation/     Controladores y DTOs (Bloques 2 y 4)
+    │   │   └── repository/   Repositorios
+    │   ├── business/         Servicios y excepciones
+    │   └── presentation/     Controladores y DTOs
     └── resources
         ├── application.properties
         ├── import.sql        Datos iniciales
